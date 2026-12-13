@@ -411,7 +411,7 @@ body.title-mode .topbar{opacity:0;pointer-events:none}
     <div class="title-text">
       <div class="pill"><i></i>2-синф · Сайис дарс<i></i></div>
       <h1>МЕНИНГ ВАТАНИМ —<span>ҚОЗОҒИСТОН</span></h1>
-      <div class="title-start"><button class="btn sun" style="height:76px;font-size:30px;padding:0 40px" onclick="go(1)">Бошлаймиз <svg width="28" height="28"><use href="#i-right"/></svg></button></div>
+      <div class="title-start"><button class="btn sun" style="height:76px;font-size:30px;padding:0 40px" onclick="go(1)">Бошлаймиз <svg width="28" height="28"><use href="#i-right"/></svg></button> <button class="btn ghost" style="height:76px;font-size:26px;padding:0 32px;margin-left:12px" onclick="openNew()"><svg width="26" height="26"><use href="#i-reset"/></svg>Янги ўйин</button></div>
     </div>
   </section>
 
@@ -555,7 +555,7 @@ body.title-mode .topbar{opacity:0;pointer-events:none}
     <div class="shead"><span class="badge">Якун</span><h2>Қозилар сўзи ва тақдирлаш</h2>
       <span class="final-actions">
         <button class="btn sun" onclick="announce()"><svg width="28" height="28"><use href="#i-trophy"/></svg>Ғолибни эълон қилиш</button>
-        <button class="btn ghost" onclick="resetScores()" aria-label="Балларни тозалаш"><svg width="26" height="26"><use href="#i-reset"/></svg></button>
+        <button class="btn ghost" onclick="openNew()"><svg width="26" height="26"><use href="#i-reset"/></svg>Қайта бошлаш</button>
       </span>
     </div>
     <div class="final">
@@ -575,6 +575,7 @@ body.title-mode .topbar{opacity:0;pointer-events:none}
     <button class="navbtn" onclick="go(cur-1)" aria-label="Олдинги"><svg width="30" height="30"><use href="#i-left"/></svg></button>
     <div class="navmid"><div class="dots" id="dots"></div><div class="navlabel" id="navlabel"></div></div>
     <div class="navright">
+      <button class="navbtn" onclick="openNew()" aria-label="Қайта бошлаш" title="Қайта бошлаш"><svg width="26" height="26"><use href="#i-reset"/></svg></button>
       <button class="navbtn" onclick="toggleFull()" aria-label="Тўлиқ экран"><svg width="28" height="28"><use href="#i-full"/></svg></button>
       <button class="navbtn next" onclick="go(cur+1)" aria-label="Кейинги"><svg width="30" height="30"><use href="#i-right"/></svg></button>
     </div>
@@ -589,6 +590,16 @@ body.title-mode .topbar{opacity:0;pointer-events:none}
       <h3><svg width="40" height="40" style="color:#E6A800"><use href="#i-star"/></svg>Ҳакамлар баҳоси</h3>
       <div class="rate-row b"><div class="nm"><div class="av"><svg width="40" height="40" style="color:#fff"><use href="#i-eagle"/></svg></div>«Бургут»</div><div class="pts" data-team="b"></div></div>
       <div class="rate-row t"><div class="nm"><div class="av"><svg width="40" height="40" style="color:#fff"><use href="#i-horse"/></svg></div>«Тулпор»</div><div class="pts" data-team="t"></div></div>
+    </div>
+  </div>
+  <div class="overlay" id="newOv" onclick="if(event.target===this)closeOv()">
+    <div class="modal" style="width:900px;text-align:center">
+      <h3 style="justify-content:center;padding:0"><svg width="44" height="44" style="color:var(--sky-d)"><use href="#i-reset"/></svg>Янги ўйин бошлансинми?</h3>
+      <p style="font-size:30px;color:var(--muted)">Барча баллар, очилган жавоблар ва кроссворд тозаланади.</p>
+      <div style="display:flex;gap:16px;justify-content:center;margin-top:30px">
+        <button class="btn" onclick="newGame()"><svg width="26" height="26"><use href="#i-check"/></svg>Ҳа, янгидан бошлаш</button>
+        <button class="btn ghost" onclick="closeOv()">Бекор қилиш</button>
+      </div>
     </div>
   </div>
   <div class="toast" id="toast"></div>
@@ -682,8 +693,29 @@ rays('sunRays',16,74,112,.09);
 
 /* ---------- SCORES ---------- */
 let scores={b:0,t:0};
-try{const s=JSON.parse(localStorage.getItem('vatan2_scores')); if(s&&typeof s.b==='number')scores=s;}catch(e){}
-function save(){try{localStorage.setItem('vatan2_scores',JSON.stringify(scores));}catch(e){}}
+const SKEY='vatan2_game_v1'; let LOADED={}, READY=false;
+try{LOADED=JSON.parse(localStorage.getItem(SKEY))||{};}catch(e){LOADED={};}
+if(LOADED.scores&&typeof LOADED.scores.b==='number')scores=LOADED.scores;
+else{try{const o=JSON.parse(localStorage.getItem('vatan2_scores'));if(o&&typeof o.b==='number')scores=o;}catch(e){}}
+function save(){
+  if(!READY)return;
+  const st={scores,board,turn,rState,slide:cur,ann:!!window.__ann,
+    prov:[...document.querySelectorAll('.pv')].map((b,i)=>b.classList.contains('open')?i:-1).filter(i=>i>=0),
+    cw:[...cw.children].map(r=>r.querySelector('.cell:last-child').classList.contains('show')),
+    cwKey:[...cw.querySelectorAll('.cell.key')].every(c=>c.classList.contains('show'))};
+  try{localStorage.setItem(SKEY,JSON.stringify(st));}catch(e){}
+}
+function openNew(){document.getElementById('newOv').classList.add('open');}
+function newGame(){
+  try{localStorage.removeItem(SKEY);localStorage.removeItem('vatan2_scores');}catch(e){}
+  scores={b:0,t:0}; Object.keys(board).forEach(k=>delete board[k]); turn='b'; open=null;
+  rState.b=[]; rState.t=[]; rTeam='b'; rIdx=0; window.__ann=false;
+  document.querySelectorAll('.pv.open').forEach(x=>x.classList.remove('open'));
+  cw.querySelectorAll('.cell').forEach(c=>c.classList.remove('show')); [...clues.children].forEach(c=>c.classList.remove('done'));
+  document.getElementById('keyword').classList.remove('show');
+  document.querySelectorAll('.fteam').forEach(e=>e.classList.remove('win')); document.querySelectorAll('.award').forEach(e=>e.classList.remove('show'));
+  renderScores(); renderQ(); renderR(); stopTimer(); closeOv(); go(0); toast('Янги ўйин бошланди');
+}
 function renderScores(bumpTeam){
   ['b','t'].forEach(k=>{const el=document.getElementById('sc'+k.toUpperCase()); el.textContent=scores[k];
     if(bumpTeam===k){el.classList.remove('bump');void el.offsetWidth;el.classList.add('bump');}});
@@ -693,7 +725,7 @@ function addScore(team,n){
   scores[team]=Math.max(0,scores[team]+n); save(); renderScores(team);
   toast((n>0?'+':'')+n+' · '+NAMES[team]);
 }
-function resetScores(){scores={b:0,t:0};save();renderScores();document.querySelectorAll('.fteam').forEach(e=>e.classList.remove('win'));document.querySelectorAll('.award').forEach(e=>e.classList.remove('show'));toast('Баллар тозаланди');}
+function resetScoresOld(){scores={b:0,t:0};save();renderScores();document.querySelectorAll('.fteam').forEach(e=>e.classList.remove('win'));document.querySelectorAll('.award').forEach(e=>e.classList.remove('show'));toast('Баллар тозаланди');}
 let toastT; function toast(t){const el=document.getElementById('toast');el.textContent=t;el.classList.add('show');clearTimeout(toastT);toastT=setTimeout(()=>el.classList.remove('show'),1500);}
 
 /* rate modal */
@@ -719,7 +751,7 @@ function go(i){
   document.body.classList.toggle('title-mode',cur===0);
   document.getElementById('ornBottom').style.display=cur===0?'none':'block';
   const t=+slides[cur].dataset.timer; if(t && !running) setTimer(t);
-  closeOv(); if(cur===slides.length-1) renderFinal();
+  closeOv(); if(cur===slides.length-1) renderFinal(); save();
 }
 
 /* roadmap */
@@ -746,7 +778,7 @@ function beep(){try{const a=new (window.AudioContext||window.webkitAudioContext)
 drawTimer();
 
 /* ---------- CAPTAINS (category board) ---------- */
-let turn='b', open=null; const board={}; // key "c-r" -> {shown, by}
+let turn=LOADED.turn||'b', open=null; const board=LOADED.board||{}; // key "c-r" -> {shown, by}
 const okHTML=done=>done?'<svg width="28" height="28"><use href="#i-check"/></svg>Балл берилди':'<svg width="28" height="28"><use href="#i-check"/></svg>Тўғри · +1';
 function renderQ(){
   document.querySelectorAll('.tswitch[data-grp=q]').forEach(b=>b.classList.toggle('on',b.dataset.team===turn));
@@ -760,6 +792,7 @@ function renderQ(){
       if(st&&st.done) return `<div class="bc done by-${st.by||'n'}">${st.by?'<svg><use href="#i-check"/></svg><span>'+NAMES[st.by]+'</span>':'<span>Ёпилди</span>'}</div>`;
       return `<button class="bc" data-k="${ci}-${r}" style="background:${ROWC[r][0]};box-shadow:0 5px 0 ${ROWC[r][1]};color:${ROWC[r][2]}"><b>1</b><span>балл</span></button>`;}).join('');
     const bd=document.getElementById('board'); bd.innerHTML=h;
+    save();
     bd.querySelectorAll('button.bc').forEach(b=>b.onclick=()=>{open=b.dataset.k;board[open]=board[open]||{};renderQ();if(slides[cur].dataset.timer==='20')setTimer(20);});
     return;
   }
@@ -768,6 +801,7 @@ function renderQ(){
   document.getElementById('qnum').textContent=`${CATS[ci].name} · 1 балл`;
   document.getElementById('qtext').textContent=q;
   const ans=document.getElementById('ans'); ans.textContent=st.shown?a:''; ans.classList.toggle('open',!!st.shown);
+  save();
   ['b','t'].forEach(k=>{const btn=document.getElementById('qOk'+k.toUpperCase());btn.disabled=!!st.by;
     btn.className='btn '+(st.by===k?'okc':k);});
 }
@@ -778,7 +812,7 @@ document.getElementById('qBack').onclick=()=>{const st=board[open]; if(st.shown|
 renderQ();
 
 /* ---------- RIDDLES ---------- */
-let rTeam='b',rIdx=0; const rState={b:[],t:[]};
+let rTeam='b',rIdx=0; const rState=LOADED.rState||{b:[],t:[]};
 const rdots=document.getElementById('rdots');
 for(let i=0;i<5;i++){const b=document.createElement('button');b.textContent=i+1;b.onclick=()=>{rIdx=i;rChanged();};rdots.appendChild(b);}
 document.querySelectorAll('.tswitch[data-grp=r]').forEach(b=>b.onclick=()=>{rTeam=b.dataset.team;rIdx=0;rChanged();});
@@ -792,6 +826,7 @@ function renderR(){
   ans.innerHTML=st?`<svg class="aic" style="color:${rTeam==='b'?'var(--b)':'var(--t)'}"><use href="${ic}"/></svg>${a}`:''; ans.classList.toggle('open',!!st);
   const ok=document.getElementById('rOk'); ok.className='btn '+(st==='ok'?'okc':rTeam); ok.disabled=st==='ok'; ok.innerHTML=okHTML(st==='ok');
   [...rdots.children].forEach((d,i)=>{const s=rState[rTeam][i];d.className=(i===rIdx?'cur ':'')+(s==='ok'?'ok':s?'seen':'');});
+  save();
 }
 document.getElementById('rShow').onclick=()=>{if(!rState[rTeam][rIdx])rState[rTeam][rIdx]='seen';renderR();};
 document.getElementById('rOk').onclick=()=>{rState[rTeam][rIdx]='ok';addScore(rTeam,1);renderR();};
@@ -803,7 +838,8 @@ renderR();
 ['B','T'].forEach(k=>{const box=document.getElementById('prov'+k);
   PROVERBS[k].forEach(([lang,start,end,tr])=>{const b=document.createElement('button');b.className='pv';
     b.innerHTML=`<span class="lang">${lang}</span><span><span class="tx">${start} <span class="blank">${end}</span></span>${tr?`<span class="tr">(${tr})</span>`:''}</span>`;
-    b.onclick=()=>b.classList.toggle('open');box.appendChild(b);});});
+    b.onclick=()=>{b.classList.toggle('open');save();};box.appendChild(b);});});
+(LOADED.prov||[]).forEach(i=>{const b=document.querySelectorAll('.pv')[i];if(b)b.classList.add('open');});
 
 /* ---------- CROSSWORD ---------- */
 const cw=document.getElementById('cw'), clues=document.getElementById('clues');
@@ -814,23 +850,25 @@ CROSS.forEach(([c,w],i)=>{
   const cl=document.createElement('button');cl.className='clue';cl.innerHTML=`<span class="n">${i+1}</span>${c}`;cl.onclick=()=>cwToggle(i);clues.appendChild(cl);
   [row,cl].forEach(el=>{el.onmouseenter=()=>{row.classList.add('hl');cl.classList.add('hl');};el.onmouseleave=()=>{row.classList.remove('hl');cl.classList.remove('hl');};});
 });
-function cwReveal(i,on){const cells=cw.children[i].querySelectorAll('.cell');cells.forEach((c,j)=>setTimeout(()=>c.classList.toggle('show',on),on?j*90:0));clues.children[i].classList.toggle('done',on);}
+function cwReveal(i,on){const cells=cw.children[i].querySelectorAll('.cell');cells.forEach((c,j)=>setTimeout(()=>{c.classList.toggle('show',on);if(j===cells.length-1)save();},on?j*90:0));clues.children[i].classList.toggle('done',on);}
+(LOADED.cw||[]).forEach((on,i)=>{if(on&&cw.children[i]){cw.children[i].querySelectorAll('.cell').forEach(c=>c.classList.add('show'));clues.children[i].classList.add('done');}});
+if(LOADED.cwKey)cw.querySelectorAll('.cell.key').forEach(c=>c.classList.add('show'));
 function cwToggle(i){const on=!cw.children[i].querySelector('.cell:last-child').classList.contains('show');cwReveal(i,on);}
 function cwAll(){CROSS.forEach((_,i)=>setTimeout(()=>cwReveal(i,true),i*120));}
 function cwClear(){CROSS.forEach((_,i)=>cwReveal(i,false));document.getElementById('keyword').classList.remove('show');}
-function cwKey(){[...cw.querySelectorAll('.cell.key')].forEach((c,i)=>setTimeout(()=>c.classList.add('show'),i*110));setTimeout(()=>document.getElementById('keyword').classList.add('show'),1300);}
+function cwKey(){[...cw.querySelectorAll('.cell.key')].forEach((c,i)=>setTimeout(()=>{c.classList.add('show');if(i===9)save();},i*110));setTimeout(()=>document.getElementById('keyword').classList.add('show'),1300);}
 
 /* ---------- FINAL ---------- */
 function renderFinal(){const m=Math.max(scores.b,scores.t,1);
   document.getElementById('fsB').textContent=scores.b;document.getElementById('fsT').textContent=scores.t;
   document.getElementById('barB').style.height=Math.max(4,scores.b/m*100)+'%';document.getElementById('barT').style.height=Math.max(4,scores.t/m*100)+'%';}
-function announce(){renderFinal();const fB=document.getElementById('fB'),fT=document.getElementById('fT');
+function announce(quiet){window.__ann=true;renderFinal();const fB=document.getElementById('fB'),fT=document.getElementById('fT');
   fB.classList.toggle('win',scores.b>=scores.t);fT.classList.toggle('win',scores.t>=scores.b);
   const tie=scores.b===scores.t, w=scores.b>scores.t?'b':'t', l=w==='b'?'t':'b';
   document.getElementById('aw1t').textContent=tie?'Иккала гуруҳ ҳам':'Ғолиб: '+NAMES[w];
   document.getElementById('aw2t').textContent=tie?'Дўстлик ғалаба қозонди!':NAMES[l];
   document.getElementById('aw1').classList.add('show');setTimeout(()=>document.getElementById('aw2').classList.add('show'),500);
-  confetti();}
+  if(!quiet)confetti(); save();}
 function confetti(){const box=document.getElementById('confetti');box.innerHTML='';const cols=['#FFC21A','#00AFCA','#FF8A2A','#2FB463','#0096C7','#fff'];
   for(let i=0;i<110;i++){const p=document.createElement('i');p.style.left=Math.random()*1600+'px';p.style.background=cols[i%cols.length];
     p.style.animationDuration=(2.2+Math.random()*2)+'s';p.style.animationDelay=(Math.random()*.8)+'s';p.style.transform=`rotate(${Math.random()*360}deg)`;box.appendChild(p);}
@@ -850,7 +888,7 @@ stage.addEventListener('touchend',e=>{if(tx===null)return;const dx=e.changedTouc
   if(document.querySelector('.overlay.open'))return; if(Math.abs(dx)>80)go(cur+(dx<0?1:-1));},{passive:true});
 function toggleFull(){try{if(!document.fullscreenElement)document.documentElement.requestFullscreen();else document.exitFullscreen();}catch(e){}}
 
-renderScores(); go(0);
+READY=true; renderScores(); if(LOADED.ann)announce(true); go(Math.min(LOADED.slide||0,slides.length-1));
 </script>
 </body>
 </html>
