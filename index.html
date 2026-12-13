@@ -447,15 +447,8 @@ body.title-mode .topbar{opacity:0;pointer-events:none}
 
   <!-- ===== 4. CAPTAINS ===== -->
   <section class="slide" data-label="2-шарт · Билимдонларга савол" data-timer="20">
-    <div class="shead"><span class="badge">2-шарт</span><h2>Билимдонларга савол</h2><span class="sub">12 та савол · 4 та мавзу · ҳар бир тўғри жавоб — 1 балл</span></div>
-    <div class="cap">
-      <div class="cap-side">
-        <div class="turn">НАВБАТ</div>
-        <button class="tswitch b on" data-team="b" data-grp="q"><div class="av"><svg width="44" height="44" style="color:#fff"><use href="#i-eagle"/></svg></div><div><small>Сардор</small>«Бургут»</div></button>
-        <button class="tswitch t" data-team="t" data-grp="q"><div class="av"><svg width="40" height="40" style="color:#fff"><use href="#i-horse"/></svg></div><div><small>Сардор</small>«Тулпор»</div></button>
-        <div class="card hint"><div class="ic"><svg width="36" height="36"><use href="#i-hand"/></svg></div>Сардорлар навбат билан мавзу ва саволни ўзи танлайди.</div>
-      </div>
-      <div class="card qcard" style="padding:30px 36px">
+    <div class="shead"><span class="badge">2-шарт</span><h2>Билимдонларга савол</h2><span class="sub">Сардорлар навбат билан саволни ўзи танлайди · ҳар бир тўғри жавоб — 1 балл</span></div>
+      <div class="card qcard" style="padding:30px 36px;height:600px">
         <div id="qPick">
           <div class="qnum" id="qPickWho"></div>
           <div class="board" id="board"></div>
@@ -473,7 +466,6 @@ body.title-mode .topbar{opacity:0;pointer-events:none}
           </div>
         </div>
       </div>
-    </div>
   </section>
 
   <!-- ===== 5. RIDDLES ===== -->
@@ -761,7 +753,7 @@ function renderQ(){
   const pick=document.getElementById('qPick'), view=document.getElementById('qView');
   if(!open){
     pick.style.display='block'; view.style.display='none';
-    document.getElementById('qPickWho').textContent='Навбат: '+NAMES[turn]+' сардори · мавзу ва саволни танланг';
+    document.getElementById('qPickWho').textContent='Мавзу ва саволни танланг';
     const ROWC=[["#2F7FE0","#1E5FB0","#fff"],["#FFC21A","#D9A200","#0E3A4A"],["#E5506A","#B8384F","#fff"]];
     let h=CATS.map(c=>`<div class="cat"><svg width="30" height="30"><use href="${c.ic}"/></svg>${c.name}</div>`).join('');
     for(let r=0;r<3;r++) h+=CATS.map((c,ci)=>{const st=board[ci+'-'+r];
@@ -773,7 +765,7 @@ function renderQ(){
   }
   pick.style.display='none'; view.style.display='flex';
   const [ci,r]=open.split('-').map(Number), [q,a]=CATS[ci].qs[r], st=board[open];
-  document.getElementById('qnum').textContent=`${CATS[ci].name} · 1 балл · навбат: ${NAMES[turn]}`;
+  document.getElementById('qnum').textContent=`${CATS[ci].name} · 1 балл`;
   document.getElementById('qtext').textContent=q;
   const ans=document.getElementById('ans'); ans.textContent=st.shown?a:''; ans.classList.toggle('open',!!st.shown);
   ['b','t'].forEach(k=>{const btn=document.getElementById('qOk'+k.toUpperCase());btn.disabled=!!st.by;
